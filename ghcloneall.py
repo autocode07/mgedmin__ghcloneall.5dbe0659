@@ -869,13 +869,13 @@ def _main():
             args.include_disabled = config.getboolean(CONFIG_SECTION,
                                                       'include_disabled')
 
-    if args.user and args.organization:
+    if args.organization and args.user:
         parser.error(
             "Please specify either --user or --organization, but not both.")
     if not args.user and not args.organization:
         parser.error(
             "Please specify either --user or --organization")
-    if args.gists and not args.user:
+    if not args.user and args.gists:
         parser.error(
             "Please specify --user, not --organization, when using --gists")
 
