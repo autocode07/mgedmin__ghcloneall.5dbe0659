@@ -246,7 +246,6 @@ class Progress(object):
         # corruption!
         if item.hidden:
             return
-        item.hidden = True
         n = sum(i.height for i in self.items[item.idx:])
         self.stream.write(''.join([
             self.t_cursor_up % (n + 1),
