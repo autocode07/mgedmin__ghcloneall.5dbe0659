@@ -131,100 +131,64 @@ class Progress(object):
     t_green = '\033[32m'         # curses.tparm(curses.tigetstr('setaf'), 2)
     t_brown = '\033[33m'         # curses.tparm(curses.tigetstr('setaf'), 3)
 
-    def __init__(self, stream=None):
-        self.stream = sys.stdout if stream is None else stream
-        self.last_status = ''  # so we know how many characters to erase
-        self.cur = self.total = 0
-        self.items = []
-        self.lock = threading.RLock()
-        self.finished = False
+    class Item(object):
 
-    @synchronized
-    def status(self, message):
-        """Replace the status message."""
-        if self.finished:
-            return
-        self.clear()
-        if message:
-            self.stream.write('\r')
-            self.stream.write(message)
-            self.stream.write('\r')
-            self.stream.flush()
-            self.last_status = message
+        def error_info(self, msg):
+            """Print some extra information about an error."""
+            self.extra_info(msg, color=self.progress.t_red,
+                            reset=self.progress.t_reset)
 
-    @synchronized
-    def clear(self):
-        """Clear the status message."""
-        if self.finished:
-            return
-        if self.last_status:
-            self.stream.write(
-                '\r{}\r'.format(' ' * len(self.last_status.rstrip())))
-            self.stream.flush()
-            self.last_status = ''
+        def update(self, msg, failed=False):
+            """Update the last shown item and highlight it."""
+            self.updated = True
+            self.reset = self.progress.t_reset
+            if failed:
+                self.failed = True
+                self.color = self.progress.t_red
+            elif not self.failed:
+                self.color = self.progress.t_green
+            self.msg += msg
+            self.progress.update_item(self)
+        def __init__(self, progress, msg, idx):
+            self.progress = progress
+            self.msg = msg
+            self.idx = idx
+            self.extra_info_lines = []
+            self.color = self.progress.t_brown
+            self.reset = self.progress.t_reset
+            self.updated = False
+            self.failed = False
+            self.hidden = False
 
-    @synchronized
-    def finish(self, msg=''):
-        """Clear the status message and print a summary.
+        @property
+        def height(self):
+            # NB: any updates to attributes that affect height have to be
+            # synchronized!
+            return (0 if self.hidden else 1) + len(self.extra_info_lines)
 
-        Differs from status(msg) in that it leaves the cursor on a new line
-        and cannot be cleared.
-        """
-        self.clear()
-        self.finished = True
-        if msg:
-            print(msg, file=self.stream)
+        def finished(self, hide=False):
+            """Mark the item as finished."""
+            if not self.updated and not self.failed:
+                self.color = ''
+                self.reset = ''
+            if hide:
+                self.hide()
+            else:
+                self.progress.update_item(self)
 
-    def progress(self):
-        self.status(self.format_progress_bar(self.cur, self.total))
+        def hide(self):
+            # NB: hidden items retain their extra_info, which can be
+            # confusing, so let's make sure we're not hiding any items with
+            # extra_info.
+            assert not self.extra_info_lines
+            self.progress.delete_item(self)
 
-    def format_progress_bar(self, cur, total):
-        return self.progress_bar_format.format(
-            cur=cur, total=total, bar=self.bar(cur, total))
-
-    def scale(self, range, cur, total):
-        return range * cur // max(total, 1)
-
-    def bar(self, cur, total):
-        n = min(self.scale(self.bar_width, cur, total), self.bar_width)
-        return (self.full_char * n).ljust(self.bar_width, self.empty_char)
-
-    def set_limit(self, total):
-        """Specify the expected total number of items.
-
-        E.g. if you set_limit(10), this means you expect to call item() ten
-        times.
-        """
-        self.total = total
-        self.progress()
-
-    @synchronized
-    def item(self, msg=''):
-        """Show an item and update the progress bar."""
-        item = self.Item(self, msg, len(self.items))
-        self.items.append(item)
-        if msg:
-            self.clear()
-            self.draw_item(item)
-        self.cur += 1
-        self.progress()
-        return item
-
-    @synchronized
-    def draw_item(self, item, prefix='', suffix='\n', flush=True):
-        if self.finished:
-            return
-        if item.hidden:
-            return
-        self.stream.write(''.join([
-            prefix,
-            item.color,
-            item.msg,
-            item.reset,
-            suffix,
-        ]))
-        if flush:
-            self.stream.flush()
+        def extra_info(self, msg, color='', reset='', indent='    '):
+            """Print some extra information."""
+            lines = [(indent, color, line, reset) for line in msg.splitlines()]
+            if not lines:
+                return
+            self.progress.extra_info(self, lines)
 
     @synchronized
     def update_item(self, item):
@@ -237,6 +201,11 @@ class Progress(object):
         # spurious \rs every time?
         self.draw_item(item, '\r' + self.t_cursor_up % n if n else '',
                        '\r' + self.t_cursor_down % n if n else '')
+
+    def __exit__(self, exc_type, exc_value, exc_tb):
+        self.clear()
+        if exc_type is KeyboardInterrupt:
+            self.finish('Interrupted')
 
     @synchronized
     def delete_item(self, item):
@@ -254,6 +223,74 @@ class Progress(object):
             self.t_cursor_down % n if n else '',
         ]))
         self.stream.flush()
+
+    @synchronized
+    def item(self, msg=''):
+        """Show an item and update the progress bar."""
+        item = self.Item(self, msg, len(self.items))
+        self.items.append(item)
+        if msg:
+            self.clear()
+            self.draw_item(item)
+        self.cur += 1
+        self.progress()
+        return item
+
+    def set_limit(self, total):
+        """Specify the expected total number of items.
+
+        E.g. if you set_limit(10), this means you expect to call item() ten
+        times.
+        """
+        self.total = total
+        self.progress()
+
+    def format_progress_bar(self, cur, total):
+        return self.progress_bar_format.format(
+            cur=cur, total=total, bar=self.bar(cur, total))
+
+    @synchronized
+    def finish(self, msg=''):
+        """Clear the status message and print a summary.
+
+        Differs from status(msg) in that it leaves the cursor on a new line
+        and cannot be cleared.
+        """
+        self.clear()
+        self.finished = True
+        if msg:
+            print(msg, file=self.stream)
+
+    def bar(self, cur, total):
+        n = min(self.scale(self.bar_width, cur, total), self.bar_width)
+        return (self.full_char * n).ljust(self.bar_width, self.empty_char)
+
+    def __init__(self, stream=None):
+        self.stream = sys.stdout if stream is None else stream
+        self.last_status = ''  # so we know how many characters to erase
+        self.cur = self.total = 0
+        self.items = []
+        self.lock = threading.RLock()
+        self.finished = False
+
+    def progress(self):
+        self.status(self.format_progress_bar(self.cur, self.total))
+
+    def __enter__(self):
+        return self
+
+    @synchronized
+    def status(self, message):
+        """Replace the status message."""
+        if self.finished:
+            return
+        self.clear()
+        if message:
+            self.stream.write('\r')
+            self.stream.write(message)
+            self.stream.write('\r')
+            self.stream.flush()
+            self.last_status = message
 
     @synchronized
     def extra_info(self, item, lines):
@@ -278,72 +315,35 @@ class Progress(object):
                 self.stream.write(''.join([indent, color, line, reset, '\n']))
         self.progress()
 
-    class Item(object):
-        def __init__(self, progress, msg, idx):
-            self.progress = progress
-            self.msg = msg
-            self.idx = idx
-            self.extra_info_lines = []
-            self.color = self.progress.t_brown
-            self.reset = self.progress.t_reset
-            self.updated = False
-            self.failed = False
-            self.hidden = False
+    @synchronized
+    def draw_item(self, item, prefix='', suffix='\n', flush=True):
+        if self.finished:
+            return
+        if item.hidden:
+            return
+        self.stream.write(''.join([
+            prefix,
+            item.color,
+            item.msg,
+            item.reset,
+            suffix,
+        ]))
+        if flush:
+            self.stream.flush()
 
-        @property
-        def height(self):
-            # NB: any updates to attributes that affect height have to be
-            # synchronized!
-            return (0 if self.hidden else 1) + len(self.extra_info_lines)
+    @synchronized
+    def clear(self):
+        """Clear the status message."""
+        if self.finished:
+            return
+        if self.last_status:
+            self.stream.write(
+                '\r{}\r'.format(' ' * len(self.last_status.rstrip())))
+            self.stream.flush()
+            self.last_status = ''
 
-        def update(self, msg, failed=False):
-            """Update the last shown item and highlight it."""
-            self.updated = True
-            self.reset = self.progress.t_reset
-            if failed:
-                self.failed = True
-                self.color = self.progress.t_red
-            elif not self.failed:
-                self.color = self.progress.t_green
-            self.msg += msg
-            self.progress.update_item(self)
-
-        def hide(self):
-            # NB: hidden items retain their extra_info, which can be
-            # confusing, so let's make sure we're not hiding any items with
-            # extra_info.
-            assert not self.extra_info_lines
-            self.progress.delete_item(self)
-
-        def finished(self, hide=False):
-            """Mark the item as finished."""
-            if not self.updated and not self.failed:
-                self.color = ''
-                self.reset = ''
-            if hide:
-                self.hide()
-            else:
-                self.progress.update_item(self)
-
-        def extra_info(self, msg, color='', reset='', indent='    '):
-            """Print some extra information."""
-            lines = [(indent, color, line, reset) for line in msg.splitlines()]
-            if not lines:
-                return
-            self.progress.extra_info(self, lines)
-
-        def error_info(self, msg):
-            """Print some extra information about an error."""
-            self.extra_info(msg, color=self.progress.t_red,
-                            reset=self.progress.t_reset)
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, exc_type, exc_value, exc_tb):
-        self.clear()
-        if exc_type is KeyboardInterrupt:
-            self.finish('Interrupted')
+    def scale(self, range, cur, total):
+        return range * cur // max(total, 1)
 
 
 class Repo(object):
