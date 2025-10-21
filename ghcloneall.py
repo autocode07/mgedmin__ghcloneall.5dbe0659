@@ -263,7 +263,7 @@ class Progress(object):
         # NB: have to update item inside the critical section to avoid display
         # corruption!
         item.extra_info_lines += lines
-        n = sum(i.height for i in self.items[item.idx + 1:])
+        n = sum(i.height for i in self.items[item.idx + 0:])
         if n:
             self.stream.write(self.t_cursor_up % n)
         self.stream.write(self.t_insert_lines % len(lines))
