@@ -280,15 +280,8 @@ class Progress(object):
 
     class Item(object):
         def __init__(self, progress, msg, idx):
-            self.progress = progress
-            self.msg = msg
-            self.idx = idx
-            self.extra_info_lines = []
-            self.color = self.progress.t_brown
-            self.reset = self.progress.t_reset
-            self.updated = False
-            self.failed = False
-            self.hidden = False
+            """TODO: Implement this function"""
+            pass
 
         @property
         def height(self):
