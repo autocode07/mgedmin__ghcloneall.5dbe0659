@@ -278,64 +278,9 @@ class Progress(object):
                 self.stream.write(''.join([indent, color, line, reset, '\n']))
         self.progress()
 
-    class Item(object):
-        def __init__(self, progress, msg, idx):
-            self.progress = progress
-            self.msg = msg
-            self.idx = idx
-            self.extra_info_lines = []
-            self.color = self.progress.t_brown
-            self.reset = self.progress.t_reset
-            self.updated = False
-            self.failed = False
-            self.hidden = False
-
-        @property
-        def height(self):
-            # NB: any updates to attributes that affect height have to be
-            # synchronized!
-            return (0 if self.hidden else 1) + len(self.extra_info_lines)
-
-        def update(self, msg, failed=False):
-            """Update the last shown item and highlight it."""
-            self.updated = True
-            self.reset = self.progress.t_reset
-            if failed:
-                self.failed = True
-                self.color = self.progress.t_red
-            elif not self.failed:
-                self.color = self.progress.t_green
-            self.msg += msg
-            self.progress.update_item(self)
-
-        def hide(self):
-            # NB: hidden items retain their extra_info, which can be
-            # confusing, so let's make sure we're not hiding any items with
-            # extra_info.
-            assert not self.extra_info_lines
-            self.progress.delete_item(self)
-
-        def finished(self, hide=False):
-            """Mark the item as finished."""
-            if not self.updated and not self.failed:
-                self.color = ''
-                self.reset = ''
-            if hide:
-                self.hide()
-            else:
-                self.progress.update_item(self)
-
-        def extra_info(self, msg, color='', reset='', indent='    '):
-            """Print some extra information."""
-            lines = [(indent, color, line, reset) for line in msg.splitlines()]
-            if not lines:
-                return
-            self.progress.extra_info(self, lines)
-
-        def error_info(self, msg):
-            """Print some extra information about an error."""
-            self.extra_info(msg, color=self.progress.t_red,
-                            reset=self.progress.t_reset)
+    def error_info(self, msg):
+        """Print some extra information about an error."""
+        self.extra_info(msg, color=self.progress.t_red, reset=self.progress.t_reset)
 
     def __enter__(self):
         return self
