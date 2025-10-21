@@ -485,7 +485,8 @@ class RepoTask(object):
         self.dirty = False
 
     def repo_dir(self, repo):
-        return repo.name
+        """TODO: Implement this function"""
+        pass
 
     def repo_url(self, repo):
         return repo.clone_url
