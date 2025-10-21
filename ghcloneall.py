@@ -565,25 +565,7 @@ class RepoTask(object):
         return self.decode(stdout)
 
     def run(self):
-        try:
-            dir = self.repo_dir(self.repo)
-            if os.path.exists(dir):
-                self.update(self.repo, dir)
-                self.verify(self.repo, dir)
-            else:
-                self.clone(self.repo, dir)
-        except Exception as e:
-            self.progress_item.error_info(
-                '{}: {}'.format(e.__class__.__name__, e))
-        finally:
-            if (self.options.quiet
-                    and not self.progress_item.updated
-                    and not self.progress_item.failed
-                    and not self.progress_item.extra_info_lines):
-                self.progress_item.hide()
-            self.progress_item.finished()
-            if self.finished_callback:
-                self.finished_callback(self)
+        pass
 
     def aborted(self):
         self.progress_item.update(' (aborted)', failed=True)
