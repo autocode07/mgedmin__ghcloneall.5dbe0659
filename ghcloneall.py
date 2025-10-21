@@ -506,23 +506,6 @@ class RepoTask(object):
         else:
             return ' '.join(args[:2])  # 'git diff' etc.
 
-    def call(self, args, **kwargs):
-        """Call a subprocess and return its exit code.
-
-        The subprocess is expected to produce no output.  If any output is
-        seen, it'll be displayed as an error.
-        """
-        p = subprocess.Popen(args, stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, **kwargs)
-        output, _ = p.communicate()
-        retcode = p.wait()
-        if output:
-            self.progress_item.error_info(self.decode(output))
-            self.progress_item.error_info(
-                '{command} exited with {rc}'.format(
-                    command=self.pretty_command(args), rc=retcode))
-        return retcode
-
     def check_call(self, args, **kwargs):
         """Call a subprocess.
 
@@ -655,12 +638,6 @@ class RepoTask(object):
         # command borrowed from /usr/lib/git-core/git-sh-prompt
         return self.call(
             ['git', 'diff', '--no-ext-diff', '--quiet', '--exit-code'],
-            cwd=dir) != 0
-
-    def has_staged_changes(self, dir):
-        # command borrowed from /usr/lib/git-core/git-sh-prompt
-        return self.call(
-            ['git', 'diff-index', '--cached', '--quiet', 'HEAD', '--'],
             cwd=dir) != 0
 
     def has_local_commits(self, dir):
