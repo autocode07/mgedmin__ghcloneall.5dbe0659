@@ -178,13 +178,6 @@ class Progress(object):
     def progress(self):
         self.status(self.format_progress_bar(self.cur, self.total))
 
-    def format_progress_bar(self, cur, total):
-        return self.progress_bar_format.format(
-            cur=cur, total=total, bar=self.bar(cur, total))
-
-    def scale(self, range, cur, total):
-        return range * cur // max(total, 1)
-
     def bar(self, cur, total):
         n = min(self.scale(self.bar_width, cur, total), self.bar_width)
         return (self.full_char * n).ljust(self.bar_width, self.empty_char)
@@ -279,16 +272,6 @@ class Progress(object):
         self.progress()
 
     class Item(object):
-        def __init__(self, progress, msg, idx):
-            self.progress = progress
-            self.msg = msg
-            self.idx = idx
-            self.extra_info_lines = []
-            self.color = self.progress.t_brown
-            self.reset = self.progress.t_reset
-            self.updated = False
-            self.failed = False
-            self.hidden = False
 
         @property
         def height(self):
@@ -339,11 +322,6 @@ class Progress(object):
 
     def __enter__(self):
         return self
-
-    def __exit__(self, exc_type, exc_value, exc_tb):
-        self.clear()
-        if exc_type is KeyboardInterrupt:
-            self.finish('Interrupted')
 
 
 class Repo(object):
