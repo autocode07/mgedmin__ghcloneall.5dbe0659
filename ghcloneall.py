@@ -700,7 +700,9 @@ class SequentialJobQueue(object):
         return self
 
     def __exit__(self, exc_type, exc_value, exc_tb):
-        self.finish()
+        self.clear()
+        if exc_type is KeyboardInterrupt:
+            self.finish('Interrupted')
 
 
 class ConcurrentJobQueue(object):
