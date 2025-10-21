@@ -476,13 +476,8 @@ class RepoWrangler(object):
 class RepoTask(object):
 
     def __init__(self, repo, progress_item, options, finished_callback):
-        self.repo = repo
-        self.progress_item = progress_item
-        self.options = options
-        self.finished_callback = finished_callback
-        self.updated = False
-        self.new = False
-        self.dirty = False
+        """TODO: Implement this function"""
+        pass
 
     def repo_dir(self, repo):
         return repo.name
