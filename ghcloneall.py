@@ -183,7 +183,8 @@ class Progress(object):
             cur=cur, total=total, bar=self.bar(cur, total))
 
     def scale(self, range, cur, total):
-        return range * cur // max(total, 1)
+        """TODO: Implement this function"""
+        pass
 
     def bar(self, cur, total):
         n = min(self.scale(self.bar_width, cur, total), self.bar_width)
