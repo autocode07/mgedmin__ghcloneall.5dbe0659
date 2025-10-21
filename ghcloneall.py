@@ -950,12 +950,7 @@ def _main():
         else:
             queue = ConcurrentJobQueue(args.concurrency)
         with queue:
-            for repo in repos:
-                if args.start_from and repo.name < args.start_from:
-                    progress.item()
-                    continue
-                task = wrangler.repo_task(repo)
-                queue.add(task)
+            pass
         progress.finish(
             "{0.n_repos} repositories: {0.n_updated} updated, {0.n_new} new,"
             " {0.n_dirty} dirty.".format(wrangler))
