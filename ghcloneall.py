@@ -381,7 +381,7 @@ class Repo(object):
         return cls(gist['id'], gist['git_pull_url'], (gist['git_push_url'],))
 
 
-class RepoWrangler(object):
+class RepoWrangler():
 
     def __init__(self, dry_run=False, verbose=0, progress=None, quiet=False,
                  token=None):
