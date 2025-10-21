@@ -473,7 +473,7 @@ class RepoWrangler(object):
         self.n_dirty += task.dirty
 
 
-class RepoTask(object):
+class RepoTask():
 
     def __init__(self, repo, progress_item, options, finished_callback):
         self.repo = repo
