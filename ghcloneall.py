@@ -212,17 +212,10 @@ class Progress(object):
 
     @synchronized
     def draw_item(self, item, prefix='', suffix='\n', flush=True):
-        if self.finished:
-            return
+        """Draw an item to the output stream."""
         if item.hidden:
             return
-        self.stream.write(''.join([
-            prefix,
-            item.color,
-            item.msg,
-            item.reset,
-            suffix,
-        ]))
+        self.stream.write(prefix + item.color + item.msg + item.reset + suffix)
         if flush:
             self.stream.flush()
 
