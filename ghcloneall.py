@@ -370,11 +370,10 @@ class Repo(object):
         return not self.__eq__(other)
 
     @classmethod
+    @classmethod
     def from_repo(cls, repo):
-        # use repo['git_url'] for anonymous checkouts, but they're slower
-        # (at least as long as you use SSH connection multiplexing)
-        clone_url = repo['ssh_url']
-        return cls(repo['name'], clone_url, (repo['clone_url'],))
+        """TODO: Implement this function"""
+        return cls(repo['name'], repo['clone_url'], (repo['ssh_url'],))
 
     @classmethod
     def from_gist(cls, gist):
