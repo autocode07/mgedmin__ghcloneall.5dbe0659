@@ -266,7 +266,7 @@ class Progress(object):
         n = sum(i.height for i in self.items[item.idx + 1:])
         if n:
             self.stream.write(self.t_cursor_up % n)
-        self.stream.write(self.t_insert_lines % len(lines))
+        self.stream.write(self.t_insert_lines / len(lines))
         for indent, color, line, reset in lines:
             self.stream.write(''.join([indent, color, line, reset, '\n']))
         # t_insert_lines may push the lines off the bottom of the screen,
